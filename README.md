@@ -1,12 +1,12 @@
 # NittyGriddy
 
-Window grid overview for Omarchy. It shows every open window on the focused screen. Three-finger swipes open and dismiss it after you copy the gesture snippet.
+Window grid overview for Omarchy. It shows every open window on the focused screen. Three-finger swipes open and dismiss it after you copy the gesture snippet. It is built with laptops and trackpads in mind, as a macOS and GNOME style three-finger overview, and Super+N toggles it for anyone not using a touchpad.
 
 ## What the plugin does
 
 Enabling the plugin installs the overlay. It does not change your Hyprland swipes or keys.
 
-- The grid opens on the focused screen, on All, and lists open windows. Live thumbnails appear when Hyprland can export them.
+- The grid opens on the focused screen, on All, and lists open windows. Live thumbnails appear when Hyprland can export them, at the window's own aspect ratio. Until a frame arrives, the card shows the app icon, or a one-letter monogram when no icon is found.
 - The strip keeps this monitor's workspaces 1 through 9 even when empty. Slot 10 is added when that workspace exists. A card shows that same number, so a window Hyprland numbers 14 reads as workspace 4. The number stays at the right edge when the title is long. Clicking a number in the strip shows that page. Clicking the number on a card does the same when that window is on this screen. The desktop workspace stays put.
 - A window on a special workspace, such as the quake console, shows the workstation of the monitor it is on. That console can be summoned on more than one workstation, so it does not get an id of its own. A Grok session in a terminal or in that console is labeled grok.
 - Click a card to focus that window. The window is chosen when the press starts and focused when the click is released, so the click cannot land on the desktop and a pointer warp cannot switch cards. Click the × to close it. Click the empty backdrop to dismiss the grid. The backdrop waits for the release too.
@@ -16,10 +16,11 @@ Enabling the plugin installs the overlay. It does not change your Hyprland swipe
 
 ## What you set up
 
-Copy `gestures.snippet.lua` and `bindings.snippet.lua` into `~/.config/hypr/`, then reload Hyprland and restart the shell. The steps are under Swipes and shortcuts. Until you do that, three-finger swipes stay as they are, and Escape, Super+W, Super+Q, Super+Tab, Super+Shift+Tab, and Super+Shift+number keep Omarchy's behavior. The grid will not see them.
+Copy `gestures.snippet.lua` and `bindings.snippet.lua` into `~/.config/hypr/`, then reload Hyprland and restart the shell. The steps are under Swipes and shortcuts. Until you do that, three-finger swipes stay as they are, and Escape, Super+W, Super+Q, Super+Tab, Super+Shift+Tab, and Super+Shift+number keep Omarchy's behavior. Super+N does not toggle the grid until the binding snippet is installed. The grid will not see them.
 
 After the snippets are in place:
 
+- Super+N toggles the grid. It opens on All, and dismisses the grid when it is already open.
 - Three-finger up opens the grid. Down dismisses it. Left and right switch workspaces while the grid is closed, and page the strip while it is open. The desktop workspace stays put during that paging. Super+Tab and Super+Shift+Tab do the same thing as those swipes.
 - Escape dismisses the grid only while it is open.
 - Super+W and Super+Q close the selected card while the grid is open, and still close the focused window when the grid is closed.
@@ -35,7 +36,7 @@ The plugin does not bind Super+A. Omarchy uses that chord for Select all.
 - `jq`
 - `hyprctl`
 
-Quickshell ships with Omarchy. Live thumbnails need Hyprland toplevel export. Without it, each card still shows the app name and the window title.
+Quickshell ships with Omarchy. Live thumbnails need Hyprland toplevel export. Without it, each card shows the app icon, or a one-letter monogram, and the footer still shows the name and the title.
 
 ## Install
 
@@ -51,7 +52,7 @@ That clones the plugin to `~/.config/omarchy/plugins/timsonner.nitty-griddy/`. P
 
 These swipes and keys are yours to install. The pointer actions further down are part of the overlay and need no extra bind.
 
-Copy `gestures.snippet.lua` to `~/.config/hypr/gestures.lua`. Copy `bindings.snippet.lua` into `~/.config/hypr/bindings.lua`. `~/.config/hypr/hyprland.lua` does not load `gestures.lua` unless you require it. Add that require after `require("default.hypr.omarchy")`:
+Each snippet is one marked block, from `-- >>> timsonner.nitty-griddy` through `-- <<< timsonner.nitty-griddy`. If `~/.config/hypr/gestures.lua` does not exist, copy `gestures.snippet.lua` there. If it does, paste that block and leave your other gestures in place. Do the same with `bindings.snippet.lua` and `~/.config/hypr/bindings.lua`. `~/.config/hypr/hyprland.lua` does not load `gestures.lua` unless you require it. Add that require after `require("default.hypr.omarchy")`:
 
 ```lua
 require("default.hypr.omarchy")
@@ -89,6 +90,7 @@ Three fingers. The grid opens on All: every window, including ones on a special 
 
 | Key | Grid closed | Grid open |
 |---|---|---|
+| Super+N | Opens the grid | Dismisses the grid |
 | Escape | Passes through to the focused app | Dismisses the grid. The compositor bind runs before an input method, so this still works while fcitx5 is running |
 | Super+Tab | Next workspace, the same as Omarchy | Next page, the same as a three-finger swipe right. The desktop workspace stays put. All and an empty workstation show the wallpaper. A workstation with windows shows those windows |
 | Super+Shift+Tab | Previous workspace, the same as Omarchy | Previous page, the same as a three-finger swipe left. The desktop workspace stays put. All and an empty workstation show the wallpaper. A workstation with windows shows those windows |
@@ -99,7 +101,7 @@ Three fingers. The grid opens on All: every window, including ones on a special 
 | Enter | Unchanged | Focuses the selected window and dismisses the grid. The pointer stays where it is |
 | Type, Backspace | Unchanged | Filters by title, app, or workspace. A letter does not close a window |
 
-The plugin does not bind Super+A. Omarchy uses that chord for Select all. Open the grid with a three-finger swipe up.
+The plugin does not bind Super+A. Omarchy uses that chord for Select all. Open the grid with a three-finger swipe up, or with Super+N. Omarchy 4.6.1 leaves Super+N free. Super+Ctrl+N is still Network, and Super+Shift+N is still the editor.
 
 ### Pointer
 
@@ -114,7 +116,7 @@ The plugin does not bind Super+A. Omarchy uses that chord for Select all. Open t
 
 Middle-click and Shift+Q do not close a card.
 
-The hint along the bottom reads: Type to filter · Arrow keys to move · Enter to focus · Super+W or Super+Q to close · Esc to dismiss · Super+Tab or swipe for workspace. The strip under the title shows All, then each workspace. The current page is the accent color. The grid is on the focused screen. Thumbnails are live while the grid is open. Until a frame arrives, the card shows the app and the title. Window titles are plain text. All and an empty workstation show the blurred desktop wallpaper. A workstation with windows shows those windows, blurred, and that picture updates when a window opens or closes. The cards stay on screen.
+The hint along the bottom reads: Type to filter · Arrow keys to move · Enter to focus · Super+W or Super+Q to close · Esc to dismiss · Super+Tab or swipe for workspace. The strip under the title shows All, then each workspace. The current page is the accent color. The grid is on the focused screen. Thumbnails are live while the grid is open, and each one keeps the window's aspect ratio. Until a frame arrives, the card shows the app icon, or a one-letter monogram when no icon is found. The name and the title stay in the footer. Window titles are plain text. All and an empty workstation show the blurred desktop wallpaper. A workstation with windows shows those windows, blurred, and that picture updates when a window opens or closes. The cards stay on screen.
 
 ## IPC
 
@@ -170,13 +172,22 @@ hl.dispatch(hl.dsp.exec_cmd("omarchy-shell shell hide timsonner.nitty-griddy"))
 
 **Escape does nothing while an input method is running.** fcitx5 can sit on the overlay's keyboard grab and swallow the key. `bindings.snippet.lua` binds Escape in the compositor and consumes it only while the grid is open, so the grid still dismisses. Leave `omarchy-fcitx5.service` enabled unless letters typed into the filter are swallowed too. Caps Lock compose sequences need that service.
 
-**No thumbnails.** The cards still show the app name and the title. Check that Hyprland offers toplevel export and that nothing is blocking screen capture for Quickshell.
+**No thumbnails.** The card shows the app icon, or a one-letter monogram when no icon is found, and the footer still shows the name and the title. Check that Hyprland offers toplevel export and that nothing is blocking screen capture for Quickshell.
 
 **Plugin not listed.** Run `omarchy plugin validate` on the plugin directory, then `omarchy-shell shell rescanPlugins`, then `omarchy plugin enable timsonner.nitty-griddy --yes`.
 
 ## Uninstall
 
-Remove the NittyGriddy gestures from `~/.config/hypr/gestures.lua`, and remove `require("hypr.gestures")` if this plugin was the only reason it was there. In `~/.config/hypr/bindings.lua`, remove the Escape dismiss bind, the Super+W and Super+Q rebinds, the Super+Tab and Super+Shift+Tab rebinds, and the Super+Shift+number rebinds. Deleting those rebinds gives the keys back to Omarchy. Then:
+Omarchy's Remove > Plugin menu deletes the plugin folder only. The menu runs `omarchy plugin remove timsonner.nitty-griddy` (`omarchy-plugin-remove`). The swipes and keys stay in `~/.config/hypr` until you remove them. Super+N does nothing once that folder is gone, and reloading Hyprland does not report a config error for the leftover bind.
+
+The gesture snippet and the binding snippet are each one marked block:
+
+```lua
+-- >>> timsonner.nitty-griddy
+-- <<< timsonner.nitty-griddy
+```
+
+Delete both blocks, from the start marker through the end marker. That removes the three-finger swipes, the Super+N toggle, the Escape dismiss bind, and the Super+W, Super+Q, Super+Tab, Super+Shift+Tab, and Super+Shift+number rebinds. Deleting those rebinds gives the keys back to Omarchy. Leave any gestures and keys outside the markers. Remove `require("hypr.gestures")` from `~/.config/hypr/hyprland.lua` if this plugin was the only reason it was there. Then, if the menu has not already removed the plugin:
 
 ```sh
 omarchy plugin remove timsonner.nitty-griddy --yes
@@ -184,7 +195,7 @@ hyprctl reload
 omarchy restart shell
 ```
 
-Removing the plugin does not restore the swipes by itself, because those lines live in your config.
+Run the reload and the shell restart even when the menu already deleted the folder, so Hyprland and the shell pick up the cleanup. Removing the plugin does not restore the swipes by itself, because those lines live in your config.
 
 ## About the name
 
