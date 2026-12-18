@@ -2197,11 +2197,7 @@ Item {
         anchors.bottomMargin: Style.space(8)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        // Tall grids still scroll. Scrolling stays off through publish and one
-        // beat after, and a short pressDelay lets the card take the press
-        // before this view can treat it as a flick.
         interactive: root.scrollerInteractive && contentHeight > height + 1
-        pressDelay: 64
         contentWidth: width
         contentHeight: Math.max(height, grid.height)
         z: 3
