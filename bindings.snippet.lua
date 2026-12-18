@@ -1,10 +1,12 @@
+-- >>> timsonner.nitty-griddy
 -- NittyGriddy (timsonner.nitty-griddy)
 --
 -- Drop this into ~/.config/hypr/bindings.lua (that file is already loaded).
 -- Do not bind SUPER + A. Omarchy uses it for Select all.
 -- Three-finger swipe up opens the grid and swipe down closes it.
--- These binds are Escape, Super+W, Super+Q, Super+Tab, and Super+Shift+Tab
--- while the grid is open.
+-- SUPER + N toggles the grid. Omarchy 4.6.1 does not bind that chord.
+-- Escape, Super+W, Super+Q, Super+Tab, and Super+Shift+Tab change while the
+-- grid is open.
 
 -- fcitx5's input-method grab sits in front of the overlay, so the grid never
 -- sees Escape. Hyprland runs this bind first. Consume the key only while the
@@ -82,3 +84,33 @@ for slot = 1, 10 do
   o.bind_commands[move_nitty_or_window] = "o.workspaces.move_window(" .. n .. ")"
   o.rebind("SUPER + SHIFT + code:" .. tostring(n + 9), "Move window to workspace " .. n, move_nitty_or_window)
 end
+
+-- SUPER + N toggles the grid. The chord is free on Omarchy 4.6.1.
+-- Remove > Plugin deletes the plugin folder and leaves this file in place.
+-- Once the folder is gone the key does nothing, so a reload is not a config error.
+local function nitty_griddy_installed()
+  local home = os.getenv("HOME") or ""
+  local file = io.open(home .. "/.config/omarchy/plugins/timsonner.nitty-griddy/manifest.json", "r")
+  if not file then
+    return false
+  end
+  file:close()
+  return true
+end
+
+local function toggle_nitty_griddy()
+  local dispatched, result = pcall(function()
+    if not nitty_griddy_installed() then
+      return { ok = false }
+    end
+    hl.dispatch(hl.dsp.exec_cmd("omarchy-shell timsonner.nitty-griddy toggle"))
+    return nil
+  end)
+  if not dispatched or (type(result) == "table" and result.ok == false) then
+    return { ok = false }
+  end
+end
+
+o.bind_commands[toggle_nitty_griddy] = "omarchy-shell timsonner.nitty-griddy toggle"
+o.bind("SUPER + N", "NittyGriddy", toggle_nitty_griddy)
+-- <<< timsonner.nitty-griddy

@@ -1,3 +1,4 @@
+-- >>> timsonner.nitty-griddy
 -- NittyGriddy (timsonner.nitty-griddy)
 --
 -- Drop this into ~/.config/hypr/gestures.lua.
@@ -95,3 +96,4 @@ hl.gesture({
 -- Use exec_cmd, not a bare hl.dsp.exec_cmd() call. The bare call only builds
 -- a dispatcher. hl.dispatch runs it, and exec_cmd goes through a shell so the
 -- '{}' payload stays one argument. exec_raw does not.
+-- <<< timsonner.nitty-griddy

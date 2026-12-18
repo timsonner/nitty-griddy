@@ -1042,6 +1042,103 @@ Item {
       map[row.address] = wayland
   }
 
+  function waylandAddress(top) {
+    if (!top)
+      return ""
+    var attached = null
+    try {
+      attached = top.HyprlandToplevel || null
+    } catch (e) {
+      attached = null
+    }
+    if (!attached)
+      return ""
+    return root.hexAddress(attached.address)
+  }
+
+  function absorbToplevel(rows, seen, map, top, fillRows) {
+    if (!top)
+      return
+    var address = root.waylandAddress(top)
+    if (address && seen[address]) {
+      if (!map[address])
+        map[address] = top
+      return
+    }
+    if (fillRows)
+      root.considerWayland(rows, seen, map, top)
+  }
+
+  function absorbToplevels(rows, seen, map) {
+    var tops = []
+    try {
+      if (ToplevelManager.toplevels && ToplevelManager.toplevels.values)
+        tops = ToplevelManager.toplevels.values
+    } catch (e) {
+      tops = []
+    }
+    var fillRows = rows.length === 0
+    var i
+    for (i = 0; i < tops.length; i++)
+      root.absorbToplevel(rows, seen, map, tops[i], fillRows)
+  }
+
+  function attachWaylandHandle(top) {
+    if (!root.opened || !top)
+      return
+    var address = root.waylandAddress(top)
+    if (!address)
+      return
+    var current = root.waylandByAddress || ({})
+    if (current[address])
+      return
+    var next = ({})
+    var key
+    for (key in current)
+      next[key] = current[key]
+    next[address] = top
+    root.waylandByAddress = next
+  }
+
+  function appIconPath(app) {
+    var name = String(app || "").trim()
+    if (!name)
+      return ""
+    var entry = null
+    try {
+      entry = DesktopEntries.heuristicLookup(name)
+    } catch (e) {
+      entry = null
+    }
+    if (!entry)
+      return ""
+    var icon = ""
+    try {
+      icon = String(entry.icon || "")
+    } catch (e2) {
+      icon = ""
+    }
+    if (!icon)
+      return ""
+    var path = ""
+    try {
+      path = String(Quickshell.iconPath(icon, true) || "")
+    } catch (e3) {
+      path = ""
+    }
+    return path
+  }
+
+  function appMonogram(row) {
+    var label = ""
+    if (row)
+      label = String(row.appLabel || row.app || row.title || "")
+    label = label.trim()
+    if (!label)
+      return ""
+    return label.charAt(0).toUpperCase()
+  }
+
   function snapshot() {
     var rows = []
     var seen = ({})
@@ -1091,17 +1188,7 @@ Item {
       }
     }
 
-    if (rows.length === 0) {
-      var tops = []
-      try {
-        if (ToplevelManager.toplevels && ToplevelManager.toplevels.values)
-          tops = ToplevelManager.toplevels.values
-      } catch (e2) {
-        tops = []
-      }
-      for (i = 0; i < tops.length; i++)
-        root.considerWayland(rows, seen, map, tops[i])
-    }
+    root.absorbToplevels(rows, seen, map)
 
     root.waylandByAddress = map
     return rows
@@ -1701,6 +1788,15 @@ Item {
     function onObjectRemovedPost() { if (root.opened) root.refresh() }
   }
 
+  Connections {
+    target: ToplevelManager.toplevels
+    ignoreUnknownSignals: true
+    function onObjectInsertedPost(object) {
+      if (root.opened)
+        root.attachWaylandHandle(object)
+    }
+  }
+
   Process {
     id: wallpaperProc
     property int token: 0
@@ -2121,6 +2217,7 @@ Item {
           Repeater {
             model: root.windows.length
             delegate: Rectangle {
+              id: card
               required property int index
               readonly property var row: (index >= 0 && index < root.windows.length) ? root.windows[index] : null
               readonly property bool selected: row && index === root.selectedIndex
@@ -2134,6 +2231,16 @@ Item {
               border.color: selected ? root.accent : Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.18)
               opacity: row ? (selected ? 1 : 0.94) : 0
 
+              function queuePreview() {
+                if (!preview.captureSource || !root.opened || root.hiding)
+                  return
+                preview.captureFrame()
+                if (preview.hasContent)
+                  return
+                previewRetrySoon.restart()
+                previewRetryLater.restart()
+              }
+
               Item {
                 id: thumb
                 anchors.top: parent.top
@@ -2143,55 +2250,118 @@ Item {
                 anchors.margins: Style.space(8)
                 clip: true
 
-                ScreencopyView {
-                  id: preview
-                  anchors.fill: parent
-                  enabled: false
-                  captureSource: root.opened ? (root.waylandByAddress[address] || null) : null
-                  live: false
-                  paintCursor: false
-                  constraintSize: Qt.size(Math.max(1, width), Math.max(1, height))
-                  visible: hasContent
-                  onCaptureSourceChanged: if (captureSource) captureFrame()
-                  Component.onCompleted: if (captureSource) captureFrame()
+                Timer {
+                  id: previewRetrySoon
+                  interval: 150
+                  repeat: false
+                  onTriggered: {
+                    if (preview.captureSource && !preview.hasContent && root.opened && !root.hiding)
+                      preview.captureFrame()
+                  }
+                }
+
+                Timer {
+                  id: previewRetryLater
+                  interval: 450
+                  repeat: false
+                  onTriggered: {
+                    if (preview.captureSource && !preview.hasContent && root.opened && !root.hiding)
+                      preview.captureFrame()
+                  }
+                }
+
+                Rectangle {
+                  id: previewFrame
+                  anchors.centerIn: parent
+                  width: Math.max(1, preview.implicitWidth)
+                  height: Math.max(1, preview.implicitHeight)
+                  radius: Style.space(6)
+                  color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.06)
+                  visible: preview.hasContent
+
+                  ScreencopyView {
+                    id: preview
+                    anchors.centerIn: parent
+                    width: implicitWidth
+                    height: implicitHeight
+                    enabled: false
+                    captureSource: root.opened ? (root.waylandByAddress[address] || null) : null
+                    live: root.opened && !root.hiding
+                    paintCursor: false
+                    constraintSize: Qt.size(Math.max(1, thumb.width), Math.max(1, thumb.height))
+                    visible: hasContent
+                    onCaptureSourceChanged: card.queuePreview()
+                    onHasContentChanged: {
+                      if (hasContent) {
+                        previewRetrySoon.stop()
+                        previewRetryLater.stop()
+                      }
+                    }
+                    Component.onCompleted: card.queuePreview()
+                  }
+
+                  Rectangle {
+                    anchors.fill: parent
+                    radius: previewFrame.radius
+                    color: "transparent"
+                    border.width: 1
+                    border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.16)
+                  }
                 }
 
                 Connections {
                   target: root
                   function onThumbGenerationChanged() {
-                    if (preview.captureSource)
-                      preview.captureFrame()
+                    card.queuePreview()
                   }
                 }
 
-                Column {
-                  anchors.centerIn: parent
-                  width: parent.width - Style.space(16)
-                  spacing: Style.space(4)
+                Item {
+                  id: iconFallback
+                  anchors.fill: parent
                   visible: !preview.hasContent
+                  readonly property string iconPath: row ? root.appIconPath(row.app) : ""
+                  property bool iconBroken: false
+                  onIconPathChanged: iconBroken = false
 
-                  Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    textFormat: Text.PlainText
-                    text: row ? row.appLabel : ""
-                    color: root.foreground
-                    font.family: root.uiFont
-                    font.pixelSize: Style.font.title
-                    font.bold: true
+                  Rectangle {
+                    anchors.centerIn: parent
+                    width: Style.space(56)
+                    height: Style.space(56)
+                    radius: Style.space(14)
+                    visible: iconFallback.iconPath !== "" && !iconFallback.iconBroken
+                    color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
+                    border.width: 1
+                    border.color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.14)
+
+                    Image {
+                      anchors.centerIn: parent
+                      width: Style.space(32)
+                      height: Style.space(32)
+                      source: iconFallback.iconPath
+                      sourceSize.width: width * 2
+                      sourceSize.height: height * 2
+                      fillMode: Image.PreserveAspectFit
+                      asynchronous: true
+                      smooth: true
+                      mipmap: true
+                      onStatusChanged: {
+                        if (status === Image.Error)
+                          iconFallback.iconBroken = true
+                      }
+                    }
                   }
 
                   Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
+                    anchors.centerIn: parent
+                    visible: iconFallback.iconPath === "" || iconFallback.iconBroken
                     textFormat: Text.PlainText
-                    text: row ? row.title : ""
+                    text: root.appMonogram(row)
                     color: root.foreground
-                    opacity: 0.7
+                    opacity: 0.82
                     font.family: root.uiFont
-                    font.pixelSize: Style.font.body
+                    font.pixelSize: Style.font.heading
+                    font.bold: true
                   }
                 }
               }
