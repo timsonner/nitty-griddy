@@ -1274,8 +1274,7 @@ Item {
     for (i = 0; i < root.allWindows.length; i++) {
       var row = root.allWindows[i]
       if (root.workspacePage) {
-        var pageId = Number(root.workspacePage)
-        if (root.displayWorkspaceId(row) !== pageId)
+        if (!Labels.rowOnPage(row, root.workspacePage, root.workspaceSlots))
           continue
       }
       var hay = (row.title + " " + row.app + " " + row.appLabel + " " + root.rowWorkspaceLabel(row)).toLowerCase()
@@ -2484,7 +2483,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 onPressed: function(mouse) {
                   mouse.accepted = true
-                  var page = root.pageForWorkspaceId(root.displayWorkspaceId(row))
+                  var page = Labels.pageForSlot(root.displayWorkspaceId(row), root.pageNames, root.workspaceSlots)
                   if (page)
                     root.showWorkspacePage(page)
                 }

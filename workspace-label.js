@@ -79,6 +79,30 @@ function pageForWorkspaceId(id, pageNames) {
   return key
 }
 
+function rowOnPage(row, pageId, slots) {
+  if (!pageId)
+    return true
+  var n = displayWorkspaceId(row)
+  if (!(n > 0))
+    return false
+  return slotOf(n, slots) === slotOf(Number(pageId), slots)
+}
+
+function pageForSlot(id, pageNames, slots) {
+  var n = Number(id)
+  if (!(n > 0))
+    return ""
+  var want = slotOf(n, slots)
+  var names = pageNames || []
+  var i
+  for (i = 0; i < names.length; i++) {
+    var entry = names[i]
+    if (slotOf(Number(entry), slots) === want)
+      return String(entry)
+  }
+  return ""
+}
+
 // Slots 1-9 of this monitor are always present. Slot 10 is added when it
 // exists. Ids from another block are left out, or the strip would read
 // 1-9 and then 1-3.
