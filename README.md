@@ -1,13 +1,13 @@
 # NittyGriddy
 
-Window grid overview for Omarchy. It shows every open window on the focused screen. Three-finger swipes open and dismiss it after you copy the gesture snippet. It is built with laptops and trackpads in mind, as a macOS and GNOME style three-finger overview, and Super+N toggles it for anyone not using a touchpad.
+Window grid overview for Omarchy. It opens on the focused screen. All lists every open window. A numbered workspace page lists that workspace number on every monitor. Three-finger swipes open and dismiss it after you copy the gesture snippet. It is built with laptops and trackpads in mind, as a macOS and GNOME style three-finger overview, and Super+N toggles it for anyone not using a touchpad.
 
 ## What the plugin does
 
 Enabling the plugin installs the overlay. It does not change your Hyprland swipes or keys.
 
 - The grid opens on the focused screen, on All, and lists open windows. Live thumbnails appear when Hyprland can export them, at the window's own aspect ratio. Until a frame arrives, the card shows the app icon, or a one-letter monogram when no icon is found.
-- The strip keeps this monitor's workspaces 1 through 9 even when empty. Slot 10 is added when that workspace exists. A card shows that same number, so a window Hyprland numbers 14 reads as workspace 4. The number stays at the right edge when the title is long. Clicking a number in the strip shows that page. Clicking the number on a card does the same when that window is on this screen. The desktop workspace stays put.
+- The strip keeps this monitor's workspaces 1 through 9 even when empty. Slot 10 is added when that workspace exists. A card shows that same number, so a window Hyprland numbers 14 reads as workspace 4. The number stays at the right edge when the title is long. Clicking a number in the strip shows that page. That page lists every window on that workspace number on every monitor. Clicking the number on any card opens that page. The desktop workspace stays put.
 - A window on a special workspace, such as the quake console, shows the workstation of the monitor it is on. That console can be summoned on more than one workstation, so it does not get an id of its own. A Grok session in a terminal or in that console is labeled grok.
 - Click a card to focus that window. The window is chosen when the press starts and focused when the click is released, so the click cannot land on the desktop and a pointer warp cannot switch cards. Click the × to close it. Click the empty backdrop to dismiss the grid. The backdrop waits for the release too.
 - Arrow keys move the selection. Enter focuses the selected window. Typing filters by title, app, or workspace.

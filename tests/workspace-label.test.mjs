@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url"
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 const source = readFileSync(join(root, "workspace-label.js"), "utf8")
-const labels = runInNewContext(source + "\n({ slotOf, blockOf, pageLabel, workspaceIdForSlot, workspaceName, isPagerWorkspace, displayWorkspaceId, rowWorkspaceLabel, pageForWorkspaceId, pageNamesFor, movedWorkspaceId, retargetWindow, backdropWindows, placeBackdrop, prettyApp })\n", {})
+const labels = runInNewContext(source + "\n({ slotOf, blockOf, pageLabel, workspaceIdForSlot, workspaceName, isPagerWorkspace, displayWorkspaceId, rowWorkspaceLabel, pageForWorkspaceId, rowOnPage, pageForSlot, pageNamesFor, movedWorkspaceId, retargetWindow, backdropWindows, placeBackdrop, prettyApp })\n", {})
 
 const slots = 10
 const left = 1
@@ -52,6 +52,27 @@ check("left strip is 11 through 19, without guests or the other monitor", pages,
 check("clicking 14 pages to that id", labels.pageForWorkspaceId(14, pages), "14")
 check("a guest id is not a page on this strip", labels.pageForWorkspaceId(1, pages), "")
 check("the other monitor's id is not a page here", labels.pageForWorkspaceId(21, pages), "")
+
+check("page for slot 1 is this monitor's id 11", labels.pageForSlot(21, pages, slots), "11")
+check("page for slot 4 is id 14", labels.pageForSlot(24, pages, slots), "14")
+check("slot 10 with no page 20 is empty", labels.pageForSlot(30, pages, slots), "")
+check("a special id is not a page", labels.pageForSlot(-98, pages, slots), "")
+
+const rowMon1 = { workspaceId: 1, workspace: "1" }
+const rowMon2 = { workspaceId: 11, workspace: "11" }
+const rowMon3 = { workspaceId: 21, workspace: "21" }
+check("workspace 1 on three monitors matches page 11", labels.rowOnPage(rowMon1, "11", slots), true)
+check("workspace 1 on three monitors matches page 11", labels.rowOnPage(rowMon2, "11", slots), true)
+check("workspace 1 on three monitors matches page 11", labels.rowOnPage(rowMon3, "11", slots), true)
+check("workspace 2 is not on page 11", labels.rowOnPage({ workspaceId: 2, workspace: "2" }, "11", slots), false)
+check("workspace 12 is not on page 11", labels.rowOnPage({ workspaceId: 12, workspace: "12" }, "11", slots), false)
+check("workspace 22 is not on page 11", labels.rowOnPage({ workspaceId: 22, workspace: "22" }, "11", slots), false)
+check("empty page keeps every row", labels.rowOnPage(rowMon1, "", slots), true)
+check("empty page keeps every row", labels.rowOnPage(rowMon3, "", slots), true)
+const quakeOn21 = { workspaceId: -98, workspace: "special:qconsole", monitorWorkspaceId: 21 }
+check("quake on workstation 21 is on page 11", labels.rowOnPage(quakeOn21, "11", slots), true)
+check("quake on workstation 21 is not on page 12", labels.rowOnPage(quakeOn21, "12", slots), false)
+check("a row with no workstation is not on a numbered page", labels.rowOnPage({ workspaceId: 0, workspace: "special:x" }, "11", slots), false)
 
 const withTen = labels.pageNamesFor(left, slots, [{ id: 20, name: "20" }])
 check("slot 10 is added only when that workspace exists", withTen, ["11", "12", "13", "14", "15", "16", "17", "18", "19", "20"])
